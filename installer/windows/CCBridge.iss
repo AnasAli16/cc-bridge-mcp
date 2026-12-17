@@ -3,7 +3,7 @@
 ; Per-user install: no administrator rights needed.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #ifndef StageDir
   #define StageDir "..\..\dist\stage\win"
@@ -62,6 +62,32 @@ Filename: "{app}\node.exe"; Parameters: """{app}\setup.mjs"" uninstall --dir ""{
 function ScriptsFlag(Param: String): String;
 begin
   if WizardIsTaskSelected('scripts') then Result := 'on' else Result := 'off';
+end;
+
+// Claude keeps the CC Bridge server (node.exe from this folder) running, which
+// locks node.exe. Stop only the server processes started from this folder.
+procedure StopServer(Dir: String);
+var
+  Code: Integer;
+  Cmd: String;
+begin
+  Cmd := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' +
+    'Get-CimInstance Win32_Process -Filter ''Name=''''node.exe'''''' | ' +
+    'Where-Object { $_.ExecutablePath -eq ''' + Dir + '\node.exe'' -and $_.CommandLine -like ''*cc-bridge.mjs*'' } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 800"';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopServer(ExpandConstant('{app}'));
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    StopServer(ExpandConstant('{app}'));
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

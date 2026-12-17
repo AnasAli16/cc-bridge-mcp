@@ -6,7 +6,7 @@
       "name": "cc-bridge",
       "source": "./claude-plugin",
       "description": "Connect Claude to Adobe Premiere Pro, After Effects, Photoshop and Illustrator on your computer.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }
