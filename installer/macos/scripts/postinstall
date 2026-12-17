@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runs as root after the package is copied. Finishes the setup as the logged-in user.
+set -u
+DIR="/Library/Application Support/CC Bridge MCP"
+ARCH="$(uname -m)"
+if [ "$ARCH" = "arm64" ]; then NODE_SRC="$DIR/node-arm64"; else NODE_SRC="$DIR/node-x64"; fi
+cp -f "$NODE_SRC" "$DIR/node"
+chmod 755 "$DIR/node" "$DIR/uninstall.command"
+rm -f "$DIR/node-arm64" "$DIR/node-x64"
+xattr -dr com.apple.quarantine "$DIR" 2>/dev/null || true
+
+USER_NAME="$(stat -f%Su /dev/console)"
+if [ -z "$USER_NAME" ] || [ "$USER_NAME" = "root" ]; then
+  echo "No logged-in user; run: \"$DIR/node\" \"$DIR/setup.mjs\" install --dir \"$DIR\""
+  exit 0
+fi
+sudo -u "$USER_NAME" -H "$DIR/node" "$DIR/setup.mjs" install --dir "$DIR" || true
+exit 0

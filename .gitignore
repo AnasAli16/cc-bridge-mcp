@@ -1,0 +1,5 @@
+node_modules/
+dist/
+test-media/
+*.log
+.DS_Store

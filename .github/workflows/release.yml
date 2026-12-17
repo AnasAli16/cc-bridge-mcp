@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: server
+      - run: node scripts/build.mjs
+      - run: node scripts/stage.mjs win
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = node -p "require('./package.json').version"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$v" installer\windows\CCBridge.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/CCBridge-MCP-Setup-*-Windows.exe
+            dist/CCBridge-*.ccx
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: server
+      - run: node scripts/build.mjs
+      - name: Get Node for both Mac chips
+        run: |
+          V=$(node -v)
+          mkdir -p dist/node
+          for A in arm64 x64; do
+            curl -fsSL "https://nodejs.org/dist/$V/node-$V-darwin-$A.tar.gz" | tar -xz -C dist/node
+            cp "dist/node/node-$V-darwin-$A/bin/node" "dist/node/node-$A"
+          done
+      - run: node scripts/stage.mjs mac --node-arm64 dist/node/node-arm64 --node-x64 dist/node/node-x64
+      - run: bash installer/macos/build-pkg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/CCBridge-MCP-Setup-*-macOS.pkg
+
+  release:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: out/*
+          generate_release_notes: true

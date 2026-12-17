@@ -1,0 +1,10 @@
+{
+  "name": "cc-bridge",
+  "version": "1.0.0",
+  "description": "Connect Claude to Adobe Premiere Pro, After Effects, Photoshop and Illustrator on your computer.",
+  "author": { "name": "AnasAli16", "url": "https://github.com/AnasAli16" },
+  "homepage": "https://github.com/AnasAli16/cc-bridge-mcp",
+  "repository": "https://github.com/AnasAli16/cc-bridge-mcp",
+  "license": "MIT",
+  "keywords": ["adobe", "premiere", "after-effects", "photoshop", "illustrator", "mcp", "video", "design"]
+}

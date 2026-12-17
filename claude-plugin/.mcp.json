@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cc-bridge": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/cc-bridge.mjs"]
+    }
+  }
+}

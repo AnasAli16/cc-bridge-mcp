@@ -1,0 +1,12 @@
+{
+  "name": "cc-bridge-mcp",
+  "owner": { "name": "AnasAli16" },
+  "plugins": [
+    {
+      "name": "cc-bridge",
+      "source": "./claude-plugin",
+      "description": "Connect Claude to Adobe Premiere Pro, After Effects, Photoshop and Illustrator on your computer.",
+      "version": "1.0.0"
+    }
+  ]
+}

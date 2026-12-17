@@ -1,0 +1,7 @@
+* text=auto
+*.sh text eol=lf
+*.command text eol=lf
+installer/macos/scripts/* text eol=lf
+*.png binary
+*.ico binary
+*.ccx binary

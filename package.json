@@ -1,0 +1,17 @@
+{
+  "name": "cc-bridge-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Connects Claude to Adobe Premiere Pro, After Effects, Photoshop and Illustrator through MCP.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node server/test/smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnasAli16/cc-bridge-mcp.git"
+  },
+  "homepage": "https://github.com/AnasAli16/cc-bridge-mcp"
+}
