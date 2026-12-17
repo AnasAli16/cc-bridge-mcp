@@ -2,7 +2,7 @@
 //   dist/server/cc-bridge.mjs       bundled MCP server (also copied into claude-plugin/server)
 //   dist/panels/<app>/               UXP panel folders
 //   dist/CCBridge-<App>.ccx          installable panels
-import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,23 +59,20 @@ function rm(p) {
 function buildServer() {
   const out = path.join(dist, "server", "cc-bridge.mjs");
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  execFileSync(
-    process.execPath,
-    [
-      path.join(root, "server", "node_modules", "esbuild", "bin", "esbuild"),
-      path.join(root, "server", "src", "index.mjs"),
-      "--bundle",
-      "--platform=node",
-      "--format=esm",
-      "--target=node20",
-      "--loader:.md=text",
-      `--outfile=${out}`,
-      `--define:process.env.CCBRIDGE_BUILD_VERSION="${VERSION}"`,
-      "--banner:js=import{createRequire as __cr}from'module';const require=__cr(import.meta.url);",
-      "--log-level=warning",
-    ],
-    { stdio: "inherit" }
-  );
+  // esbuild JS API: works on every OS (on macOS bin/esbuild is a native binary).
+  const esbuild = createRequire(path.join(root, "server", "package.json"))("esbuild");
+  esbuild.buildSync({
+    entryPoints: [path.join(root, "server", "src", "index.mjs")],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    target: "node20",
+    loader: { ".md": "text" },
+    outfile: out,
+    define: { "process.env.CCBRIDGE_BUILD_VERSION": JSON.stringify(VERSION) },
+    banner: { js: "import{createRequire as __cr}from'module';const require=__cr(import.meta.url);" },
+    logLevel: "warning",
+  });
   const pluginServer = path.join(root, "claude-plugin", "server");
   fs.mkdirSync(pluginServer, { recursive: true });
   fs.copyFileSync(out, path.join(pluginServer, "cc-bridge.mjs"));
