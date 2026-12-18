@@ -3,8 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <title>CC Bridge</title>
+    <style>
+      body { margin: 0; padding: 12px; background: #232323; color: #ddd; font: 12px system-ui, sans-serif; }
+      .row { display: flex; align-items: center; gap: 8px; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #c0392b; flex: none; }
+      .dot.on { background: #2ecc71; }
+      #state { font-weight: 600; }
+      #hint { margin-top: 6px; color: #999; line-height: 1.4; }
+    </style>
   </head>
   <body>
+    <div class="row"><span id="dot" class="dot"></span><span id="state">Starting…</span></div>
+    <div id="hint">Keep this panel in your workspace: CC Bridge then starts with the app.</div>
     <script src="./main.js"></script>
   </body>
 </html>

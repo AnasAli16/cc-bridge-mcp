@@ -55,9 +55,15 @@
   var ws = null;
   var retry = null;
   var lastState = "";
+  // Logged, and shown in the panel (Audition); the Media Encoder extension has no window.
   function state(s) {
     if (s !== lastState) log(s);
     lastState = s;
+    var on = s === "connected to Claude";
+    var dot = document.getElementById("dot");
+    var label = document.getElementById("state");
+    if (dot) dot.className = on ? "dot on" : "dot";
+    if (label) label.textContent = on ? "Connected to Claude" : s.charAt(0).toUpperCase() + s.slice(1);
   }
   function schedule() {
     clearTimeout(retry);

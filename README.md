@@ -26,9 +26,9 @@ It works with **Claude Desktop** (Chat, Cowork and Code) and **Claude Code**, on
 | **Photoshop** 2025+ | CC Bridge panel (UXP) | documents, layers, text (font and size), visibility, opacity, move, smart object replace, place image, resize, export PNG/JPG/PSD, actions, scripts |
 | **Illustrator** 2025+ | ExtendScript sent to the open app | documents, layers, text frames, export PNG/JPG/SVG/PDF per artboard, save, scripts |
 | **Media Encoder** 2025+ | CC Bridge extension (no window; opened by Claude when needed) | encode any media files with any preset, join files, media info, queue start/pause/stop/clear, check outputs, scripts |
-| **Audition** 2025+ | CC Bridge extension (no window; opened by Claude when needed) | open files, markers, Favorites (Normalize, De-Noise, Fades…), export to WAV/MP3/FLAC/AIFF/OGG/M4A, save, playback, scripts |
+| **Audition** 2025+ | CC Bridge panel (open once: Window › Extensions › CC Bridge) | open files, markers, Favorites (Normalize, De-Noise, Fades…), export to WAV/MP3/FLAC/AIFF/OGG/M4A, save, playback, scripts |
 
-The app has to be open; it can be minimised. Claude opens Media Encoder and Audition itself when it needs them.
+The app has to be open; it can be minimised. Claude opens Media Encoder (and Audition, once its panel is in the workspace) when it needs them.
 
 ## Install
 

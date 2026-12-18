@@ -99,7 +99,8 @@ for (const t of premiereTools) {
 // ---- Audition & Media Encoder: ExtendScript through the CC Bridge extension ----
 // The app is opened if it is closed; encoding falls back to Premiere's encoder API.
 async function cepApp(app) {
-  if (await ensureCepApp(bridge, app)) return;
+  // Audition connects only if its panel is in the workspace, so do not wait as long.
+  if (await ensureCepApp(bridge, app, app === "audition" ? 60000 : 120000)) return;
   throw new Error(
     isInstalled(app) ? notConnected(app) : `${APP_LABEL[app]} is not installed on this computer (or not in the usual folder).`
   );

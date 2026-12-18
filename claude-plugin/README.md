@@ -20,8 +20,8 @@ Everything stays on your computer. Nothing is sent to the internet, and the serv
 - It runs ExtendScript in After Effects (with `AfterFX.exe -r` on Windows, or AppleScript on macOS) and
   in Illustrator (through COM on Windows, or AppleScript on macOS). Script and result files go to
   `~/.ccbridge/tmp`, and each one is deleted after use.
-- In Media Encoder and Audition, a CC Bridge extension (installed by the CC Bridge installer) connects to
-  the same local server and runs ExtendScript there. When a tool needs Media Encoder or Audition and it is
+- In Media Encoder (hidden) and Audition (a small panel), a CC Bridge extension installed by the CC Bridge
+  installer connects to the same local server and runs ExtendScript there. When a tool needs Media Encoder or Audition and it is
   closed, the server opens it.
 - It reads Adobe Media Encoder's preset files to list export presets, and Audition's Favorites file to
   list Favorites.

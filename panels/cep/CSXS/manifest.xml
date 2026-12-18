@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CC Bridge for Audition and Media Encoder: a hidden CEP extension that starts
-     with the app, connects to the CC Bridge hub and runs ExtendScript there. -->
+<!-- CC Bridge for Media Encoder and Audition (CEP). It connects to the CC Bridge hub
+     and runs ExtendScript in the app.
+     Media Encoder: a hidden extension that starts with the app.
+     Audition: a small panel (Window > Extensions > CC Bridge). Audition starts CEP
+     extensions only once a panel is open; after the first time it stays in the
+     workspace and opens with Audition. -->
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.ccbridge.cep" ExtensionBundleVersion="1.0.0"
   ExtensionBundleName="CC Bridge" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.ccbridge.cep.background" Version="1.0.0" />
+    <Extension Id="com.ccbridge.cep.panel" Version="1.0.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -20,6 +25,9 @@
   </ExecutionEnvironment>
   <DispatchInfoList>
     <Extension Id="com.ccbridge.cep.background">
+      <HostList>
+        <Host Name="AME" Version="[24.0,99.9]" />
+      </HostList>
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>
@@ -42,6 +50,37 @@
               <Height>1</Height>
               <Width>1</Width>
             </Size>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <Extension Id="com.ccbridge.cep.panel">
+      <HostList>
+        <Host Name="AUDT" Version="[24.0,99.9]" />
+      </HostList>
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>CC Bridge</Menu>
+          <Geometry>
+            <Size>
+              <Height>160</Height>
+              <Width>300</Width>
+            </Size>
+            <MinSize>
+              <Height>60</Height>
+              <Width>160</Width>
+            </MinSize>
           </Geometry>
         </UI>
       </DispatchInfo>

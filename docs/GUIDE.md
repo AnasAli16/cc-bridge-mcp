@@ -12,13 +12,15 @@ how a tool behaves.
 | Photoshop | `photoshop_*` | CC Bridge panel (UXP) | Photoshop open, panel opened once from **Plugins › CC Bridge** |
 | Illustrator | `illustrator_*` | ExtendScript through COM (Windows) or AppleScript (macOS) | Illustrator open; no panel |
 | Media Encoder | `media_encoder_*` | CC Bridge extension inside Media Encoder (starts with it, no window) | Nothing: the tools open Media Encoder when it is closed |
-| Audition | `audition_*` | CC Bridge extension inside Audition (starts with it, no window) | Nothing: the tools open Audition when it is closed |
+| Audition | `audition_*` | CC Bridge panel (CEP) inside Audition | Panel opened once from **Window › Extensions › CC Bridge**; then the tools open Audition when it is closed |
 
 - Premiere and Photoshop panels reconnect by themselves. Once opened, a panel stays in the workspace and starts with the app.
 - `cc_bridge_status` shows which apps are connected right now.
 - No app runs headless. The app has to be open, but it can be minimised.
-- Media Encoder and Audition: if the app is open but `… is not connected`, it was open before CC Bridge
-  was installed. Ask the user to restart that app once.
+- Media Encoder: if it is open but `… is not connected`, it was open before CC Bridge was installed. Ask
+  the user to restart it once.
+- Audition starts its CC Bridge panel only once the user has opened it (Window › Extensions › CC Bridge);
+  after that it stays in the workspace and opens with Audition.
 - Sequences and comps still go to Media Encoder from their app: `premiere_export_sequence` and
   `ae_render` (mode `media_encoder`).
 

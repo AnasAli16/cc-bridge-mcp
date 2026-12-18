@@ -16,7 +16,7 @@ The CC Bridge MCP server (`cc-bridge`) drives the Adobe apps open on this comput
    project unless they ask. Confirm destructive edits.
 4. If an app is "not connected", tell the user exactly what the error says to open. Premiere Pro:
    Window › UXP Plugins › CC Bridge. Photoshop: Plugins › CC Bridge. After Effects and Illustrator only
-   need to be open. Media Encoder and Audition are opened by the tools; if one is open but not
-   connected, the user restarts it once.
+   need to be open. Audition: Window › Extensions › CC Bridge, once. Media Encoder is opened by
+   the tools; if it is open but not connected, the user restarts it once.
 
 Answer in the user's language.

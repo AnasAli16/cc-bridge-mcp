@@ -259,7 +259,12 @@ export class Bridge {
 
 export function notConnected(app) {
   const label = APP_LABEL[app] || app;
-  if (app === "audition" || app === "mediaencoder")
+  if (app === "audition")
+    return (
+      "Audition is not connected. In Audition, open Window › Extensions › CC Bridge once: the panel then stays in " +
+      "the workspace and connects whenever Audition opens. If the panel says \"Waiting for Claude\", restart Claude."
+    );
+  if (app === "mediaencoder")
     return (
       `${label} is not connected. Open ${label}: the CC Bridge extension starts with it and connects by itself ` +
       `(no panel to open). If ${label} was already open when CC Bridge was installed, restart ${label} once. ` +

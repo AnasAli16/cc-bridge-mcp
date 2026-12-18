@@ -7,9 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const serverJs = path.resolve(here, "../src/index.mjs");
+// CCBRIDGE_TEST_SERVER / CCBRIDGE_TEST_NODE test an installed copy instead of the source.
+const serverJs = process.env.CCBRIDGE_TEST_SERVER || path.resolve(here, "../src/index.mjs");
+const nodeExe = process.env.CCBRIDGE_TEST_NODE || process.execPath;
 const c = new Client({ name: "dev", version: "1" });
-await c.connect(new StdioClientTransport({ command: process.execPath, args: [serverJs], stderr: "inherit" }));
+await c.connect(new StdioClientTransport({ command: nodeExe, args: [serverJs], stderr: "inherit" }));
 
 if (process.argv[2] === "--hold") {
   console.log("holding the hub; Ctrl+C to stop");

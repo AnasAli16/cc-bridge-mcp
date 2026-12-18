@@ -214,7 +214,8 @@ function installPanels() {
 
 function removePanels() {
   if (!fs.existsSync(UPIA)) return;
-  for (let i = 0; i < 4; i++) {
+  // Adobe removes one "CC Bridge" entry per call (panels, extension, older copies).
+  for (let i = 0; i < 12; i++) {
     const r = upia([flag("remove"), "CC Bridge"]);
     if (r.code !== 0 || !/success/i.test(r.out)) break;
     say("panel removed");
@@ -225,8 +226,12 @@ function removePanels() {
 if (action === "install") {
   ensureHome();
   setClaude(true);
+  removePanels(); // older copies first, so the apps load the new ones
   installPanels();
-  say("done. Restart Claude, then open the CC Bridge panel once in Premiere Pro (Window › UXP Plugins) and Photoshop (Plugins).");
+  say(
+    "done. Restart Claude, then open the CC Bridge panel once in Premiere Pro (Window › UXP Plugins › CC Bridge), " +
+      "Photoshop (Plugins › CC Bridge) and Audition (Window › Extensions › CC Bridge). Restart Media Encoder if it is open."
+  );
 } else if (action === "uninstall") {
   setClaude(false);
   removePanels();
