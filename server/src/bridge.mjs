@@ -19,7 +19,7 @@
 //   ctrl -> hub   : {type:"call", id, app, method, params, timeoutMs} | {type:"status", id}
 //   hub -> ctrl   : {type:"result", id, ok, result | error}
 
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocketServer, WebSocket } from "./lib/ws.mjs";
 import { loadToken, safeEqual } from "./config.mjs";
 
 const HOST = "127.0.0.1";
@@ -33,6 +33,8 @@ export const APP_LABEL = {
   aftereffects: "After Effects",
   photoshop: "Photoshop",
   illustrator: "Illustrator",
+  audition: "Audition",
+  mediaencoder: "Media Encoder",
 };
 const PANEL_MENU = {
   premiere: "Window › UXP Plugins › CC Bridge",
@@ -257,6 +259,12 @@ export class Bridge {
 
 export function notConnected(app) {
   const label = APP_LABEL[app] || app;
+  if (app === "audition" || app === "mediaencoder")
+    return (
+      `${label} is not connected. Open ${label}: the CC Bridge extension starts with it and connects by itself ` +
+      `(no panel to open). If ${label} was already open when CC Bridge was installed, restart ${label} once. ` +
+      `If it still does not connect, restart Claude so the CC Bridge server starts.`
+    );
   return (
     `${label} is not connected. Open ${label}, then open the panel ${PANEL_MENU[app] || "CC Bridge"} once ` +
     `(after that it opens with ${label} and connects by itself). If the panel says "Waiting for Claude", ` +

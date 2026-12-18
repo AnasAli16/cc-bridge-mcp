@@ -1,6 +1,6 @@
 // Illustrator tools: ExtendScript run through COM (Windows) or AppleScript
 // (macOS). No panel is needed; Illustrator just has to be open.
-import { z } from "zod";
+import { z } from "../lib/schema.mjs";
 
 export const AI_PRELUDE = `
 function getDoc(name) {

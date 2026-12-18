@@ -1,6 +1,6 @@
 // Premiere Pro tools. Each tool is forwarded to the CC Bridge UXP panel
 // running inside Premiere, which runs it with the premierepro UXP API.
-import { z } from "zod";
+import { z } from "../lib/schema.mjs";
 
 const seqName = z
   .string()

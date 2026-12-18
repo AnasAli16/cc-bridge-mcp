@@ -25,8 +25,10 @@ It works with **Claude Desktop** (Chat, Cowork and Code) and **Claude Code**, on
 | **After Effects** 2025+ | ExtendScript sent to the open app | project items, comps, layers, text, any property and keyframes, layer timing, import, render now or to **Media Encoder**, project open/save, scripts |
 | **Photoshop** 2025+ | CC Bridge panel (UXP) | documents, layers, text (font and size), visibility, opacity, move, smart object replace, place image, resize, export PNG/JPG/PSD, actions, scripts |
 | **Illustrator** 2025+ | ExtendScript sent to the open app | documents, layers, text frames, export PNG/JPG/SVG/PDF per artboard, save, scripts |
+| **Media Encoder** 2025+ | CC Bridge extension (no window; opened by Claude when needed) | encode any media files with any preset, join files, media info, queue start/pause/stop/clear, check outputs, scripts |
+| **Audition** 2025+ | CC Bridge extension (no window; opened by Claude when needed) | open files, markers, Favorites (Normalize, De-Noise, Fades…), export to WAV/MP3/FLAC/AIFF/OGG/M4A, save, playback, scripts |
 
-The app has to be open; it can be minimised. Audition is not supported yet.
+The app has to be open; it can be minimised. Claude opens Media Encoder and Audition itself when it needs them.
 
 ## Install
 
@@ -94,8 +96,8 @@ This removes the panels and the Claude entries. Your `~/.ccbridge` folder is kep
 
 ## Build from source
 ```bash
-cd server && npm ci && cd ..
-node scripts/build.mjs          # server bundle + .ccx panels -> dist/
+node scripts/build.mjs          # server (plain files, no dependencies) + .ccx panels -> dist/
+node scripts/build-cep.mjs      # signed Media Encoder / Audition extension (needs Adobe ZXPSignCmd)
 node server/test/smoke.mjs      # end-to-end check without Adobe apps
 node scripts/stage.mjs win      # then: ISCC installer/windows/CCBridge.iss
 ```

@@ -1,5 +1,5 @@
 // Photoshop tools, run by the CC Bridge panel inside Photoshop (UXP API).
-import { z } from "zod";
+import { z } from "../lib/schema.mjs";
 
 const document = z.string().optional().describe("Document name. Omit for the active document.");
 

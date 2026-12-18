@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const serverJs = path.resolve(here, "../../dist/server/cc-bridge.mjs");
+const serverJs = path.resolve(here, "../src/index.mjs");
 const c = new Client({ name: "dev", version: "1" });
 await c.connect(new StdioClientTransport({ command: process.execPath, args: [serverJs], stderr: "inherit" }));
 

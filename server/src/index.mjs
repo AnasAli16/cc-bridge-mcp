@@ -1,25 +1,37 @@
 #!/usr/bin/env node
 // CC Bridge MCP server: connects Claude to Premiere Pro, After Effects,
 // Photoshop and Illustrator on this computer.
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+import { McpServer } from "./lib/mcp.mjs";
+import { z } from "./lib/schema.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { Bridge } from "./bridge.mjs";
+import { Bridge, notConnected, APP_LABEL } from "./bridge.mjs";
 import { loadConfig, VERSION, HOME } from "./config.mjs";
 import { runNativeJsx } from "./native.mjs";
 import { premiereTools } from "./apps/premiere.mjs";
 import { aeTools, AE_PRELUDE } from "./apps/aftereffects.mjs";
 import { psTools } from "./apps/photoshop.mjs";
 import { aiTools, AI_PRELUDE } from "./apps/illustrator.mjs";
-import GUIDE from "../../docs/GUIDE.md";
+import { ameTools, ENCODE_JSX } from "./apps/mediaencoder.mjs";
+import { ensureCepApp, isInstalled } from "./apps/launch.mjs";
+import { runCep, cepRawTools } from "./apps/cep.mjs";
+import { auTools, AU_PRELUDE } from "./apps/audition.mjs";
+
+// The guide ships next to this file (installed copies) or in docs/ (source tree).
+const GUIDE = (() => {
+  for (const rel of ["./GUIDE.md", "../../docs/GUIDE.md"]) {
+    try {
+      return fs.readFileSync(new URL(rel, import.meta.url), "utf8");
+    } catch {}
+  }
+  return "The CC Bridge guide file is missing; reinstall CC Bridge.";
+})();
 
 const cfg = loadConfig();
 const bridge = new Bridge(cfg.port);
 
-const INSTRUCTIONS = `CC Bridge connects you to Adobe Premiere Pro (premiere_*), After Effects (ae_*), Photoshop (photoshop_*) and Illustrator (illustrator_*) open on this computer.
+const INSTRUCTIONS = `CC Bridge connects you to Adobe Premiere Pro (premiere_*), After Effects (ae_*), Photoshop (photoshop_*), Illustrator (illustrator_*), Media Encoder (media_encoder_*) and Audition (audition_*) on this computer.
 Before the first task in a conversation, call cc_bridge_guide once: it explains how each app is reached, the rules (look before you change, seconds, one undo step per edit, never save unless asked, confirm destructive edits) and what to tell the user when an app is not connected.
 Start each task with the app's *_status tool. Answer in the user's language.${cfg.allowScripts ? "" : "\nScript tools are turned off by the user's settings."}`;
 
@@ -84,6 +96,103 @@ for (const t of premiereTools) {
     return bridge.call("premiere", t.method, args, t.timeoutMs);
   });
 }
+// ---- Audition & Media Encoder: ExtendScript through the CC Bridge extension ----
+// The app is opened if it is closed; encoding falls back to Premiere's encoder API.
+async function cepApp(app) {
+  if (await ensureCepApp(bridge, app)) return;
+  throw new Error(
+    isInstalled(app) ? notConnected(app) : `${APP_LABEL[app]} is not installed on this computer (or not in the usual folder).`
+  );
+}
+
+for (const t of ameTools) {
+  register("mediaencoder", t, async (args) => {
+    args = nativePaths(args);
+    if (args.presetPath && !fs.existsSync(args.presetPath)) throw new Error(`Preset not found: ${args.presetPath}`);
+    if (t.name === "media_encoder_join") {
+      for (const f of args.files) if (!fs.existsSync(f)) throw new Error(`File not found: ${f}`);
+      fs.mkdirSync(path.dirname(args.output), { recursive: true });
+    }
+    if (t.jsx) {
+      await cepApp("mediaencoder");
+      return runCep(bridge, "mediaencoder", t.jsx, args, t.timeoutMs);
+    }
+    // media_encoder_encode
+    const files = [];
+    for (const src of args.files) {
+      if (!fs.existsSync(src)) throw new Error(`File not found: ${src}`);
+      const dir = args.outputFolder || path.dirname(src);
+      fs.mkdirSync(dir, { recursive: true });
+      let out = path.join(dir, path.basename(src, path.extname(src)) + (args.suffix || ""));
+      // Never write over the source: same folder and no suffix gets "_encoded".
+      if (!args.suffix && path.resolve(dir) === path.resolve(path.dirname(src))) out += "_encoded";
+      files.push({ path: src, output: out });
+    }
+    const job = { files, presetPath: args.presetPath, start: args.start !== false };
+    const note = "Media Encoder adds the file extension. Follow with media_encoder_status and media_encoder_check_outputs.";
+    if (await ensureCepApp(bridge, "mediaencoder")) return { ...(await runCep(bridge, "mediaencoder", ENCODE_JSX, job, t.timeoutMs)), note };
+    try {
+      return { ...(await bridge.call("premiere", "encodeFiles", job, t.timeoutMs)), via: "Premiere Pro", note };
+    } catch {
+      await cepApp("mediaencoder"); // throws the useful message
+    }
+  });
+}
+
+for (const t of cepRawTools) {
+  const prelude = t.app === "audition" ? AU_PRELUDE : "";
+  register(t.app, t, async (args) => {
+    await cepApp(t.app);
+    return runCep(bridge, t.app, prelude + args.code, args.args || {}, t.timeoutMs);
+  });
+}
+
+for (const t of auTools) {
+  register("audition", t, async (args) => {
+    args = nativePaths(args);
+    if (t.name === "audition_open" && !fs.existsSync(args.path)) throw new Error(`File not found: ${args.path}`);
+    if ((t.name === "audition_export" || t.name === "audition_save") && args.path) fs.mkdirSync(path.dirname(args.path), { recursive: true });
+    await cepApp("audition");
+    return runCep(bridge, "audition", AU_PRELUDE + t.jsx, args, t.timeoutMs || 600000);
+  });
+}
+
+// Audition keeps its Favorites in <prefs>/Adobe/Audition/<version>/Favorites.xml.
+function listFavorites() {
+  const base =
+    process.platform === "win32"
+      ? path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Adobe", "Audition")
+      : path.join(os.homedir(), "Library", "Preferences", "Adobe", "Audition");
+  let versions = [];
+  try {
+    versions = fs.readdirSync(base).filter((v) => /^\d+(\.\d+)*$/.test(v)).sort((a, b) => parseFloat(b) - parseFloat(a));
+  } catch {}
+  for (const v of versions) {
+    const file = path.join(base, v, "Favorites.xml");
+    if (!fs.existsSync(file)) continue;
+    const xml = fs.readFileSync(file, "utf8");
+    const names = [...xml.matchAll(/<key>Name<\/key>\s*<ustring>([^<]+)<\/ustring>/g)].map((m) => m[1]);
+    return { version: v, favorites: names };
+  }
+  throw new Error("Audition's Favorites file was not found. Open Audition once, then try again.");
+}
+
+server.registerTool(
+  "audition_list_favorites",
+  {
+    description: "List Audition's Favorites (saved effects and actions such as Normalize, De-Noise, Fade In) for audition_apply_favorite.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+  },
+  async () => {
+    try {
+      return text(listFavorites());
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
 for (const t of psTools) {
   register("photoshop", t, async (args) => {
     if (t.method === "exportImage" && args.path) fs.mkdirSync(path.dirname(args.path), { recursive: true });
@@ -151,13 +260,74 @@ server.registerTool(
   "premiere_list_export_presets",
   {
     description:
-      "List export preset files (.epr) on this computer (Media Encoder system presets and the user's own) for premiere_export_sequence.",
+      "List export preset files (.epr) on this computer (Media Encoder system presets and the user's own), for premiere_export_sequence and media_encoder_encode.",
     inputSchema: { search: z.string().optional().describe('Only presets whose name or format contains this, e.g. "H.264".') },
     annotations: { readOnlyHint: true },
   },
   async ({ search }) => {
     try {
       return text(listPresets(search));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.registerTool(
+  "media_encoder_list_presets",
+  {
+    description: "List Media Encoder export presets (.epr) for media_encoder_encode (same list as premiere_list_export_presets).",
+    inputSchema: { search: z.string().optional().describe('Only presets whose name or format contains this, e.g. "H.264".') },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ search }) => {
+    try {
+      return text(listPresets(search));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+// Files whose name starts with "<base>." in the folder, the file itself, or a folder's files.
+function outputsFor(p) {
+  const st = fs.existsSync(p) ? fs.statSync(p) : null;
+  if (st?.isFile()) return [p];
+  if (st?.isDirectory())
+    return fs.readdirSync(p).map((f) => path.join(p, f)).filter((f) => fs.statSync(f).isFile());
+  const dir = path.dirname(p);
+  const base = path.basename(p);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.startsWith(base + ".")).map((f) => path.join(dir, f));
+}
+
+server.registerTool(
+  "media_encoder_check_outputs",
+  {
+    description:
+      "Check encoded files: for each output path (extension optional) or folder, report whether the file exists, its size, and whether it is still being written (its size changed during a 2 s check). Use after media_encoder_encode, premiere_export_sequence or ae_render.",
+    inputSchema: { paths: z.array(z.string()).min(1).describe("Output files (extension optional) or folders.") },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ paths }) => {
+    try {
+      const before = new Map();
+      for (const p of paths) for (const f of outputsFor(nativePaths(p))) before.set(f, fs.statSync(f).size);
+      await new Promise((r) => setTimeout(r, 2000));
+      return text(
+        paths.map((p) => {
+          const files = outputsFor(nativePaths(p)).map((f) => {
+            const s = fs.statSync(f);
+            return {
+              file: f,
+              sizeMB: Math.round((s.size / 1048576) * 10) / 10,
+              modified: s.mtime.toISOString(),
+              stillWriting: s.size === 0 || before.get(f) !== s.size,
+            };
+          });
+          return { path: p, found: files.length > 0, files };
+        })
+      );
     } catch (e) {
       return fail(e);
     }
@@ -245,6 +415,9 @@ function formatFromFolder(dirName) {
 }
 
 // ---- start ----
+// Keep serving if something unexpected throws; log it for diagnosis.
+process.on("uncaughtException", (e) => console.error("[cc-bridge] unexpected error:", e?.stack || e));
+process.on("unhandledRejection", (e) => console.error("[cc-bridge] unexpected rejection:", e?.stack || e));
 fs.mkdirSync(HOME, { recursive: true });
-await server.connect(new StdioServerTransport());
+await server.connect();
 bridge.ensure().catch((e) => console.error("[cc-bridge] hub failed:", e.message));

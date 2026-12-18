@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const serverJs = path.resolve(here, "../../dist/server/cc-bridge.mjs");
+const serverJs = path.resolve(here, "../src/index.mjs");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "ccb-smoke-"));
 const PORT = 47899;
 const HUB = `ws://127.0.0.1:${PORT}`;

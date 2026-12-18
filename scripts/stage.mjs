@@ -25,12 +25,12 @@ const copy = (from, name = path.basename(from)) => {
   fs.copyFileSync(from, path.join(out, name));
 };
 
-copy(path.join(dist, "server", "cc-bridge.mjs"));
+fs.cpSync(path.join(dist, "server"), path.join(out, "server"), { recursive: true });
 copy(path.join(root, "installer", "setup.mjs"));
 copy(path.join(root, "claude-plugin", "skills", "cc-bridge", "SKILL.md"));
 copy(path.join(root, "docs", "GUIDE.md"));
 copy(path.join(root, "LICENSE"), "LICENSE.txt");
-for (const f of fs.readdirSync(dist)) if (/^CCBridge-.*\.ccx$/.test(f)) copy(path.join(dist, f));
+for (const f of fs.readdirSync(dist)) if (/^CCBridge-.*\.(ccx|zxp)$/.test(f)) copy(path.join(dist, f));
 
 if (platform === "win") {
   copy(opt("node") || process.execPath, "node.exe");

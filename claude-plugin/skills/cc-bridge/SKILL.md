@@ -1,6 +1,6 @@
 ---
 name: cc-bridge
-description: Work inside Adobe Premiere Pro, After Effects, Photoshop and Illustrator on this computer through the CC Bridge MCP tools (premiere_*, ae_*, photoshop_*, illustrator_*). Use for editing timelines, exporting, Media Encoder, compositions, renders, layers, templates, text, smart objects and artwork exports. Also for بريمير / أفتر إفكت / فوتوشوب / إليستريتور / مونتاج / تايملاين / تصدير / ريندر / طبقات.
+description: Work inside Adobe Premiere Pro, After Effects, Photoshop, Illustrator, Media Encoder and Audition on this computer through the CC Bridge MCP tools (premiere_*, ae_*, photoshop_*, illustrator_*, media_encoder_*, audition_*). Use for editing timelines, exporting, encoding and converting media files, compositions, renders, layers, templates, text, smart objects, artwork exports, and audio cleanup and export. Also for بريمير / أفتر إفكت / فوتوشوب / إليستريتور / ميديا إنكودر / أوديشن / صوت / نورمالايز / إزالة الضجيج / مونتاج / تايملاين / تصدير / ترميز / تحويل صيغة / ريندر / طبقات.
 ---
 
 # CC Bridge
@@ -16,6 +16,7 @@ The CC Bridge MCP server (`cc-bridge`) drives the Adobe apps open on this comput
    project unless they ask. Confirm destructive edits.
 4. If an app is "not connected", tell the user exactly what the error says to open. Premiere Pro:
    Window › UXP Plugins › CC Bridge. Photoshop: Plugins › CC Bridge. After Effects and Illustrator only
-   need to be open.
+   need to be open. Media Encoder and Audition are opened by the tools; if one is open but not
+   connected, the user restarts it once.
 
 Answer in the user's language.

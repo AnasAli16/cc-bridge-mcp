@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = process.env.CCBRIDGE_BUILD_VERSION || "dev";
+export { VERSION } from "./version.mjs";
 export const HOME = process.env.CCBRIDGE_HOME || path.join(os.homedir(), ".ccbridge");
 export const TOKEN_FILE = path.join(HOME, "token");
 export const CONFIG_FILE = path.join(HOME, "config.json");

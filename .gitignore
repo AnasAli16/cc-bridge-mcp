@@ -3,3 +3,5 @@ dist/
 test-media/
 *.log
 .DS_Store
+.tools/
+.rnd

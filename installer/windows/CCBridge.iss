@@ -3,7 +3,7 @@
 ; Per-user install: no administrator rights needed.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef StageDir
   #define StageDir "..\..\dist\stage\win"
@@ -52,6 +52,10 @@ Name: "scripts"; Description: "{cm:Scripts}"
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; 1.0.x shipped the server as one bundled file
+Type: files; Name: "{app}\cc-bridge.mjs"
+
 [Run]
 Filename: "{app}\node.exe"; Parameters: """{app}\setup.mjs"" install --dir ""{app}"" --scripts {code:ScriptsFlag}"; StatusMsg: "{cm:Setting}"; Flags: runhidden waituntilterminated
 
@@ -73,7 +77,7 @@ var
 begin
   Cmd := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' +
     'Get-CimInstance Win32_Process -Filter ''Name=''''node.exe'''''' | ' +
-    'Where-Object { $_.ExecutablePath -eq ''' + Dir + '\node.exe'' -and $_.CommandLine -like ''*cc-bridge.mjs*'' } | ' +
+    'Where-Object { $_.ExecutablePath -eq ''' + Dir + '\node.exe'' -and $_.CommandLine -notlike ''*setup.mjs*'' } | ' +
     'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 800"';
   Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;

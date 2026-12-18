@@ -1,7 +1,7 @@
 # CC Bridge MCP: guide for Claude
 
-CC Bridge connects you to the Adobe apps open on the user's computer: **Premiere Pro, After Effects,
-Photoshop and Illustrator**. Read this guide once before the first task, and again when you are unsure
+CC Bridge connects you to the Adobe apps on the user's computer: **Premiere Pro, After Effects,
+Photoshop, Illustrator, Media Encoder and Audition**. Read this guide once before the first task, and again when you are unsure
 how a tool behaves.
 
 ## How it works
@@ -11,13 +11,16 @@ how a tool behaves.
 | After Effects | `ae_*` | ExtendScript sent to the running app (`AfterFX.exe -r` on Windows, AppleScript on macOS) | AE open; no panel |
 | Photoshop | `photoshop_*` | CC Bridge panel (UXP) | Photoshop open, panel opened once from **Plugins › CC Bridge** |
 | Illustrator | `illustrator_*` | ExtendScript through COM (Windows) or AppleScript (macOS) | Illustrator open; no panel |
+| Media Encoder | `media_encoder_*` | CC Bridge extension inside Media Encoder (starts with it, no window) | Nothing: the tools open Media Encoder when it is closed |
+| Audition | `audition_*` | CC Bridge extension inside Audition (starts with it, no window) | Nothing: the tools open Audition when it is closed |
 
 - Premiere and Photoshop panels reconnect by themselves. Once opened, a panel stays in the workspace and starts with the app.
 - `cc_bridge_status` shows which apps are connected right now.
 - No app runs headless. The app has to be open, but it can be minimised.
-- Adobe Media Encoder is reached through Premiere (`premiere_export_sequence`, mode `media_encoder`) and
-  After Effects (`ae_render`, mode `media_encoder`).
-- Audition is not supported yet.
+- Media Encoder and Audition: if the app is open but `… is not connected`, it was open before CC Bridge
+  was installed. Ask the user to restart that app once.
+- Sequences and comps still go to Media Encoder from their app: `premiere_export_sequence` and
+  `ae_render` (mode `media_encoder`).
 
 ## Working rules
 1. **Look before you change.** Start with the app's `*_status` tool. Then read the structure:
@@ -35,7 +38,8 @@ how a tool behaves.
 7. **Export paths.** The output folder is created if it does not exist. In Premiere, find a preset with
    `premiere_list_export_presets` first (search "H.264", "ProRes", "Match Source"). After an export, check
    the file exists and its duration matches what you expected.
-8. **Script tools** (`premiere_run_script`, `photoshop_run_script`, `ae_run_jsx`, `illustrator_run_jsx`)
+8. **Script tools** (`premiere_run_script`, `photoshop_run_script`, `ae_run_jsx`, `illustrator_run_jsx`,
+   `media_encoder_run_jsx`, `audition_run_jsx`)
    cover anything the other tools do not. Prefer the dedicated tools; keep scripts small and read-only
    until you have checked the structure. These tools do not exist when the user has turned scripts off.
 
@@ -68,6 +72,36 @@ how a tool behaves.
 - `ae_run_jsx`: ExtendScript (ES3: no `let`, `const`, arrow functions or JSON). Return plain
   objects; they are serialised for you. Helpers: `findComp`, `findItem`, `findLayer`, `findProp`,
   `ensureFolder` and `layerType`. The script runs inside one undo group.
+
+### Media Encoder (`media_encoder_*`)
+- `media_encoder_list_presets`: find an `.epr` preset (search "H.264", "ProRes", "Match Source", "MP3").
+- `media_encoder_encode`: any video, audio or image file; several files share one preset. Output names
+  are the source names (plus `suffix`) in `outputFolder`; Media Encoder adds the extension. It never
+  writes over the source: with no folder and no suffix it adds `_encoded`. If Media Encoder cannot be
+  reached directly, the job goes through Premiere when Premiere is connected.
+- `media_encoder_join`: several files end to end into one file, in the order given.
+- `media_encoder_media_info`: duration, frame size, frame rate, audio and codec, before you encode.
+- Jobs are queued and the tools return at once. Follow with `media_encoder_status` and
+  `media_encoder_check_outputs` (output path without extension, or the folder). Large files take a
+  while: check again later instead of looping fast.
+- `media_encoder_queue`: start, pause, stop, or clear (clear removes every queue item: confirm first).
+- `media_encoder_run_jsx`: Media Encoder's own ExtendScript (`app.getFrontend()`, `app.getEncoderHost()`,
+  `app.getExporter()`).
+
+### Audition (`audition_*`)
+- `audition_status` lists the open files with a number. Tools take `document` as that number, the
+  name or the path, or default to the active file. Times are in seconds.
+- `audition_open`, `audition_list_markers`, `audition_add_markers` (cue or range markers).
+- Effects: `audition_list_favorites`, then `audition_apply_favorite` with the exact name (Normalize,
+  De-Noise, Fade In/Out, Convert to Mono, Hard Limit, and the user's own Favorites). It changes the open
+  file only; nothing is saved.
+- `audition_export` writes a new file in the format of its extension (wav, mp3, aif, flac, ogg, m4a,
+  wma, mp2, ape) and leaves the open file as it is. Prefer it to `audition_save` with a path.
+- `audition_save` and `audition_close` change the user's files. **Audition closes without asking**, so
+  `audition_close` refuses a file with unsaved changes unless `discardChanges: true`: ask the user first.
+- `audition_transport`: play, pause, stop, or move the playhead.
+- `audition_run_jsx`: Audition's ExtendScript (`app.documents`, `app.activeDocument`, `app.transport`).
+  Helpers: `auDoc(ref)`, `auList()`, `auInfo(doc)`, `auSec(doc, samples)`, `auWait(doc)`, `auFormat(path)`.
 
 ### Photoshop (`photoshop_*`)
 - Layers are found by name or by group path (`"Group/Title"`).

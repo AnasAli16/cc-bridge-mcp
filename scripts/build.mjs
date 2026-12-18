@@ -1,8 +1,7 @@
 // Builds everything into dist/:
-//   dist/server/cc-bridge.mjs       bundled MCP server (also copied into claude-plugin/server)
+//   dist/server/                     the MCP server, plain files (also copied into claude-plugin/server)
 //   dist/panels/<app>/               UXP panel folders
 //   dist/CCBridge-<App>.ccx          installable panels
-import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,27 +55,29 @@ function rm(p) {
   fs.rmSync(p, { recursive: true, force: true });
 }
 
+// The server is plain, readable ES modules with no dependencies: it is copied,
+// not bundled, so the Claude plugin directory can review every file.
+const MAX_FILE = 256 * 1024;
+function copyTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const s = path.join(from, e.name), d = path.join(to, e.name);
+    if (e.isDirectory()) copyTree(s, d);
+    else {
+      if (fs.statSync(s).size > MAX_FILE) throw new Error(`${s} is over 256 KiB`);
+      fs.copyFileSync(s, d);
+    }
+  }
+}
 function buildServer() {
-  const out = path.join(dist, "server", "cc-bridge.mjs");
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  // esbuild JS API: works on every OS (on macOS bin/esbuild is a native binary).
-  const esbuild = createRequire(path.join(root, "server", "package.json"))("esbuild");
-  esbuild.buildSync({
-    entryPoints: [path.join(root, "server", "src", "index.mjs")],
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "node20",
-    loader: { ".md": "text" },
-    outfile: out,
-    define: { "process.env.CCBRIDGE_BUILD_VERSION": JSON.stringify(VERSION) },
-    banner: { js: "import{createRequire as __cr}from'module';const require=__cr(import.meta.url);" },
-    logLevel: "warning",
-  });
-  const pluginServer = path.join(root, "claude-plugin", "server");
-  fs.mkdirSync(pluginServer, { recursive: true });
-  fs.copyFileSync(out, path.join(pluginServer, "cc-bridge.mjs"));
-  console.log("server  ->", path.relative(root, out));
+  const src = path.join(root, "server", "src");
+  fs.writeFileSync(path.join(src, "version.mjs"), `// Written by scripts/build.mjs from package.json.\nexport const VERSION = "${VERSION}";\n`);
+  for (const out of [path.join(dist, "server"), path.join(root, "claude-plugin", "server")]) {
+    rm(out);
+    copyTree(src, out);
+    fs.copyFileSync(path.join(root, "docs", "GUIDE.md"), path.join(out, "GUIDE.md"));
+  }
+  console.log("server  -> dist/server, claude-plugin/server");
 }
 
 function buildPanel(app) {

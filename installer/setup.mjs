@@ -83,7 +83,7 @@ function editJson(file, change) {
 
 function serverEntry() {
   const node = path.join(DIR, isWin ? "node.exe" : "node");
-  return { command: node, args: [path.join(DIR, "cc-bridge.mjs")] };
+  return { command: node, args: [path.join(DIR, "server", "index.mjs")] };
 }
 
 // Claude Desktop (normal install, plus the Microsoft Store build's private folder).
@@ -189,10 +189,10 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 
 function installPanels() {
   if (!fs.existsSync(UPIA)) {
-    warn("Adobe's plugin installer was not found (is Creative Cloud installed?). Install the .ccx files in the CC Bridge folder by double-clicking them.");
+    warn("Adobe's plugin installer was not found (is Creative Cloud installed?). Install the .ccx and .zxp files in the CC Bridge folder by double-clicking them.");
     return;
   }
-  const panels = fs.readdirSync(DIR).filter((f) => /^CCBridge-.*\.ccx$/i.test(f));
+  const panels = fs.readdirSync(DIR).filter((f) => /^CCBridge-.*\.(ccx|zxp)$/i.test(f));
   for (const ccx of panels) {
     const file = path.join(DIR, ccx);
     let r = upia([flag("install"), file]);

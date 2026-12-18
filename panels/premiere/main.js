@@ -500,6 +500,29 @@ const handlers = {
     };
   },
 
+  // Adobe Media Encoder, through Premiere's EncoderManager: any media file,
+  // no sequence needed.
+  async encodeFiles({ files, presetPath, start = true }) {
+    const mgr = ppro.EncoderManager.getManager();
+    if (!mgr.isAMEInstalled) throw new Error("Adobe Media Encoder is not installed.");
+    const none = ppro.TickTime.createWithSeconds(-1);
+    const queued = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const last = i === files.length - 1;
+      const ok = await mgr.encodeFile(f.path, f.output, presetPath, none, none, 0, false, start && last);
+      if (!ok) throw new Error(`Media Encoder did not accept ${f.path}${queued.length ? ` (${queued.length} file(s) were queued before it)` : ""}.`);
+      queued.push({ source: f.path, output: f.output });
+    }
+    return { queued, started: !!start };
+  },
+
+  async startEncoder({ launchOnly = false }) {
+    const mgr = ppro.EncoderManager.getManager();
+    if (launchOnly) return { launched: await mgr.launchEncoder() };
+    return { started: await mgr.startBatchEncode() };
+  },
+
   async projectAction({ action, path }) {
     if (action === "save") {
       const p = await getProject();

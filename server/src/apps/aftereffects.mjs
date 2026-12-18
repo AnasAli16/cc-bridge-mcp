@@ -1,6 +1,6 @@
 // After Effects tools. Each runs an ExtendScript program inside After Effects
 // through the CC Bridge panel (AE's own scripting model, the most complete).
-import { z } from "zod";
+import { z } from "../lib/schema.mjs";
 
 export const AE_PRELUDE = `
 function __comps() { var r = []; for (var i = 1; i <= app.project.numItems; i++) { var it = app.project.item(i); if (it instanceof CompItem) r.push(it); } return r; }
