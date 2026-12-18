@@ -1,2 +1,2 @@
 // Written by scripts/build.mjs from package.json.
-export const VERSION = "1.1.1";
+export const VERSION = "1.1.2";

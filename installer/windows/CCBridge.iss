@@ -3,7 +3,7 @@
 ; Per-user install: no administrator rights needed.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #ifndef StageDir
   #define StageDir "..\..\dist\stage\win"

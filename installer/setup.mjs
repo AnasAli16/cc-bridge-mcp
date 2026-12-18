@@ -34,6 +34,8 @@ const say = (s) => {
   fs.appendFileSync(LOG, s + "\n");
 };
 const warn = (s) => say(`! ${s}`);
+const log = (s) => fs.appendFileSync(LOG, s + "\n"); // log file only
+const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 // ---------- ~/.ccbridge ----------
 function ensureHome() {
@@ -215,11 +217,21 @@ function installPanels() {
 function removePanels() {
   if (!fs.existsSync(UPIA)) return;
   // Adobe removes one "CC Bridge" entry per call (panels, extension, older copies).
-  for (let i = 0; i < 12; i++) {
+  // A call can fail while an app holds the plugin; try again before giving up.
+  let removed = 0;
+  for (let i = 0, misses = 0; i < 20 && misses < 2; i++) {
     const r = upia([flag("remove"), "CC Bridge"]);
-    if (r.code !== 0 || !/success/i.test(r.out)) break;
-    say("panel removed");
+    if (r.code === 0 && /success/i.test(r.out)) {
+      removed++;
+      misses = 0;
+      continue;
+    }
+    if (/-406|not (found|installed)/i.test(r.out)) break; // nothing left
+    misses++;
+    log("remove: " + r.out.trim().split(/\r?\n/).pop());
+    sleepMs(3000);
   }
+  if (removed) say(`older panels removed: ${removed}`);
 }
 
 // ---------- main ----------
